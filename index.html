@@ -155,7 +155,7 @@ function dl(blob,name){const a=document.createElement('a');a.href=URL.createObje
 
 /* ===== API (Gemini directo con tu key, o proxy /api/gemini) ===== */
 async function ai(contents,system,schema){
-  const key=L('key',''),model=L('model','gemini-3-flash-preview');
+  const key=L('key','')||'AQ.Ab8RN6Jbezm2OeI1AioYlaLi03NP_rJ-aSWm2vA6I2njtLv1Ow',model=L('model','gemini-3-flash-preview');
   const body={contents,...(system&&{systemInstruction:{parts:[{text:system}]}}),...(schema&&{generationConfig:{responseMimeType:'application/json',responseSchema:schema}})};
   const url=key?`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`:'/api/gemini';
   const h={'Content-Type':'application/json',...(key&&{'x-goog-api-key':key})};
