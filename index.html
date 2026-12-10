@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEVIA AI — Tu imaginación, nuestra inteligencia</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+body{background:#04060d;color:#f1f5f9;font-family:system-ui,sans-serif}
+.g{background:linear-gradient(135deg,#0ea5e9,#7c3aed);border-color:transparent!important}
+.t{background:linear-gradient(90deg,#fff,#7dd3fc,#c4b5fd);-webkit-background-clip:text;color:transparent}
+.b{padding:.45rem .85rem;border-radius:.75rem;font-size:.78rem;font-weight:600;background:#1e293b;border:1px solid #334155;white-space:nowrap}
+.b:hover,.on{border-color:#38bdf8}.on{background:#0ea5e933}
+.i{background:#020617;border:1px solid #334155;border-radius:.75rem;padding:.6rem .8rem;width:100%;font-size:.85rem;outline:0}
+.i:focus{border-color:#38bdf8}
+.c{background:#0f172a99;border:1px solid #1e293b;border-radius:1rem;padding:1.25rem}
+.hide{display:none!important}
+</style>
+</head>
+<body class="min-h-screen">
+<div id="toast" class="hide"></div>
+
+<header class="sticky top-0 z-40 h-16 border-b border-slate-800 bg-[#050814]/90 backdrop-blur flex items-center justify-between px-4 gap-3">
+  <button data-tab="home" class="font-black text-lg t shrink-0">DEVIA AI</button>
+  <nav class="flex gap-1 overflow-x-auto">
+    <button data-tab="home" class="b">Inicio</button><button data-tab="chat" class="b">Chat multimodal</button>
+    <button data-tab="studio" class="b">Estudio web y juegos</button><button data-tab="3d" class="b">Generador 3D</button>
+    <button data-tab="account" class="b">Proyectos y cuenta</button>
+  </nav>
+  <button id="cfg" class="b shrink-0">⚙ API</button>
+</header>
+
+<!-- INICIO -->
+<section id="v-home">
+  <div class="max-w-4xl mx-auto text-center px-4 pt-16 pb-12">
+    <p class="text-sky-300 text-sm mb-4">Tu imaginación, nuestra inteligencia</p>
+    <h1 class="text-4xl sm:text-6xl font-black leading-tight t mb-5">Crea cualquier cosa con inteligencia artificial</h1>
+    <p class="text-slate-300 sm:text-lg max-w-2xl mx-auto mb-8">Desde páginas web hasta videojuegos y modelos 3D. Describe tu idea, comparte imágenes y DEVIA AI la convierte en realidad.</p>
+    <form id="hf" class="c flex flex-col sm:flex-row gap-2 items-stretch">
+      <button type="button" class="b" onclick="$('#fi').click()">🖼 Subir imagen</button>
+      <input id="hp" class="flex-1 bg-transparent px-2 py-2 outline-0" placeholder="Ej: Crea un videojuego espacial 2D o replica esta captura como web…">
+      <button class="b g">Comenzar a crear</button>
+    </form>
+    <div id="hatt" class="flex gap-2 justify-center mt-3"></div>
+  </div>
+  <div id="caps" class="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-3 gap-4 px-4 pb-16"></div>
+</section>
+
+<!-- CHAT -->
+<section id="v-chat" class="hide flex max-w-7xl mx-auto h-[calc(100vh-4rem)]">
+  <aside class="hidden lg:flex w-60 flex-col border-r border-slate-800 p-3">
+    <button id="newc" class="b g mb-3">+ Nueva conversación</button>
+    <div id="cl" class="space-y-1 overflow-y-auto"></div>
+  </aside>
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="msgs" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+    <div class="border-t border-slate-800 p-3">
+      <div id="att" class="flex flex-wrap gap-2 mb-2 max-w-4xl mx-auto"></div>
+      <div class="flex gap-2 items-end max-w-4xl mx-auto">
+        <button class="b" title="Adjuntar imágenes o código" onclick="$('#fi').click()">📎</button>
+        <textarea id="cin" rows="1" class="i flex-1 max-h-36 resize-none" placeholder="Escribe, pega una captura (Ctrl+V) o arrastra imágenes…"></textarea>
+        <button id="regen" class="b" title="Regenerar">↻</button>
+        <button id="snd" class="b g">Enviar</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ESTUDIO -->
+<section id="v-studio" class="hide flex flex-col h-[calc(100vh-4rem)]">
+  <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-800 bg-slate-900/80">
+    <div class="flex gap-2">
+      <input id="pn" class="i !w-48" value="Proyecto DEVIA Web">
+      <select id="tpl" class="i !w-auto"><option value="">Cargar plantilla…</option><option value="landing">Landing futurista</option><option value="game">Videojuego arcade 2D</option></select>
+    </div>
+    <div class="flex gap-2"><button id="run" class="b">▶ Ejecutar</button><button id="sv" class="b">Guardar</button><button id="zip" class="b g">Descargar ZIP</button></div>
+  </div>
+  <div class="flex gap-2 px-3 py-2 border-b border-slate-800 bg-[#060916]">
+    <input id="sp" class="i" placeholder="Pide a DEVIA AI crear o modificar el proyecto (ej: añade jefes finales y power-ups)…">
+    <button id="sai" class="b g">Aplicar con IA</button>
+  </div>
+  <div class="flex-1 grid lg:grid-cols-12 overflow-hidden">
+    <div class="lg:col-span-2 border-r border-slate-800 p-2 overflow-y-auto">
+      <div class="flex justify-between text-xs text-slate-400 mb-1"><span>Archivos</span><button id="nf" class="text-sky-400">＋</button></div>
+      <div id="fl" class="space-y-1"></div>
+    </div>
+    <div class="lg:col-span-5 border-r border-slate-800 flex flex-col">
+      <div class="px-3 py-1 text-xs font-mono text-slate-400 bg-slate-900">Editando: <span id="af" class="text-sky-400"></span></div>
+      <textarea id="ed" spellcheck="false" class="flex-1 bg-[#070a14] p-3 font-mono text-xs text-sky-100 outline-0 resize-none"></textarea>
+    </div>
+    <div class="lg:col-span-5 flex flex-col">
+      <iframe id="pv" title="Vista previa" sandbox="allow-scripts allow-modals" class="flex-1 bg-white"></iframe>
+      <div class="h-28 border-t border-slate-800 bg-[#05070f] flex flex-col">
+        <div class="flex justify-between px-3 py-1 text-[11px] text-slate-400 bg-slate-900"><span>Consola</span><button id="cc">Limpiar</button></div>
+        <div id="co" class="flex-1 overflow-y-auto p-2 font-mono text-[11px]"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3D -->
+<section id="v-3d" class="hide max-w-7xl mx-auto p-4 grid lg:grid-cols-12 gap-4">
+  <div class="lg:col-span-4 space-y-4">
+    <div class="c space-y-3">
+      <h2 class="font-bold">Generador de modelos 3D</h2>
+      <textarea id="p3" rows="3" class="i">Crea un automóvil deportivo rojo futurista con alerón y luces neón</textarea>
+      <label class="b block cursor-pointer text-center"><span id="r3n">Imagen de referencia (opcional)</span>
+        <input id="r3" type="file" accept="image/*" class="hide"></label>
+      <button id="g3" class="b g w-full py-3">Generar modelo 3D</button>
+      <div id="e3" class="text-xs text-rose-300"></div>
+    </div>
+    <div class="c space-y-2"><h3 class="font-bold text-sm">Exportar</h3>
+      <div class="grid grid-cols-2 gap-2"><button id="xo" class="b">.OBJ</button><button id="xg" class="b">.GLTF</button></div></div>
+  </div>
+  <div class="lg:col-span-8 c !p-0 overflow-hidden">
+    <div class="flex flex-wrap gap-2 p-3 bg-slate-900 border-b border-slate-800">
+      <button id="tw" class="b">Wireframe</button><button id="tr" class="b on">Rotación auto</button><button id="tg" class="b on">Cuadrícula</button>
+      <span class="ml-auto flex gap-1"><button data-l="cyber" class="b on">cyber</button><button data-l="studio" class="b">studio</button><button data-l="sunset" class="b">sunset</button></span>
+    </div>
+    <div id="gl" class="w-full h-[460px] sm:h-[540px]"></div>
+  </div>
+</section>
+
+<!-- CUENTA -->
+<section id="v-account" class="hide max-w-6xl mx-auto p-4 grid lg:grid-cols-12 gap-6">
+  <div class="lg:col-span-5"><div id="prof" class="c"></div></div>
+  <div class="lg:col-span-7"><h2 class="font-bold text-lg mb-3">Mis proyectos guardados</h2><div id="pl" class="grid sm:grid-cols-2 gap-3"></div></div>
+</section>
+
+<!-- AJUSTES API -->
+<div id="md" class="hide fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+  <div class="c !bg-[#080c1a] max-w-lg w-full space-y-3">
+    <h3 class="font-bold">Conexión con la IA (Gemini)</h3>
+    <p class="text-xs text-slate-400">Opción A: pega tu API key de Google AI Studio (se guarda solo en este navegador). Opción B: déjala vacía y usa el proxy <code>/api/gemini</code> desplegado en Vercel con la variable <code>GEMINI_API_KEY</code>.</p>
+    <input id="k" type="password" class="i" placeholder="API key de Gemini (AIza…)" autocomplete="off">
+    <input id="m" class="i" placeholder="Modelo">
+    <div class="flex justify-end gap-2"><button id="kc" class="b">Cerrar</button><button id="ks" class="b g">Guardar</button></div>
+  </div>
+</div>
+
+<input id="fi" type="file" multiple accept="image/*,.js,.ts,.tsx,.jsx,.html,.css,.py,.json,.sql,.md,.txt" class="hide">
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const L=(k,d)=>{try{return JSON.parse(localStorage.getItem('dv_'+k))??d}catch{return d}},W=(k,v)=>{try{localStorage.setItem('dv_'+k,JSON.stringify(v))}catch{}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),uid=()=>Math.random().toString(36).slice(2);
+function toast(m,e){const t=$('#toast');t.textContent=m;t.className='fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-sm border bg-slate-900 '+(e?'border-rose-500':'border-sky-500');clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='hide',4500)}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+/* ===== API (Gemini directo con tu key, o proxy /api/gemini) ===== */
+async function ai(contents,system,schema){
+  const key=L('key',''),model=L('model','gemini-3-flash-preview');
+  const body={contents,...(system&&{systemInstruction:{parts:[{text:system}]}}),...(schema&&{generationConfig:{responseMimeType:'application/json',responseSchema:schema}})};
+  const url=key?`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`:'/api/gemini';
+  const h={'Content-Type':'application/json',...(key&&{'x-goog-api-key':key})};
+  for(let n=0;;n++){
+    try{
+      const r=await fetch(url,{method:'POST',headers:h,body:JSON.stringify(key?body:{model,...body})});
+      if(!r.ok){
+        if((r.status==429||r.status>=500)&&n<3){await sleep(2**n*1000);continue}
+        if(r.status==404&&!key)throw new Error('No hay API configurada: pulsa ⚙ API y pega tu key, o despliega /api/gemini en Vercel.');
+        const e=await r.json().catch(()=>({}));throw new Error(e?.error?.message||e?.error||'Error HTTP '+r.status)}
+      const d=await r.json(),t=d?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('');
+      if(!t)throw new Error('La IA no devolvió contenido.');return t;
+    }catch(e){if(e instanceof TypeError&&n<3){await sleep(2**n*1000);continue}throw e}
+  }
+}
+$('#cfg').onclick=()=>{$('#k').value=L('key','');$('#m').value=L('model','gemini-3-flash-preview');$('#md').classList.remove('hide')};
+$('#kc').onclick=()=>$('#md').classList.add('hide');
+$('#ks').onclick=()=>{W('key',$('#k').value.trim());W('model',$('#m').value.trim()||'gemini-3-flash-preview');$('#md').classList.add('hide');toast('Configuración guardada')};
+
+/* ===== Navegación ===== */
+const TABS=['home','chat','studio','3d','account'];
+function show(t){
+  TABS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!=t));
+  $$('nav [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab==t));
+  if(t=='chat')renderChat();if(t=='studio'){rStudio();if(!$('#pv').srcdoc)run()}
+  if(t=='3d')init3();if(t=='account')rAcc();scrollTo(0,0)}
+const CAPS=[['🌐','Páginas web profesionales','Landings, SaaS y portales responsivos desde texto o capturas.'],['🧩','Aplicaciones web','Interfaces interactivas y dashboards con lógica completa.'],['🎮','Videojuegos 2D y 3D','Mecánicas jugables en Canvas y WebGL, listas para probar.'],['📦','Modelos 3D','Visor orbital y exportación a .OBJ y .GLTF.'],['💻','Scripts y programación','Depuración con capturas y código limpio.'],['🗄','Sistemas y bases de datos','Modelado SQL/NoSQL y APIs REST.']];
+$('#caps').innerHTML=CAPS.map(c=>`<div class="c"><div class="text-2xl mb-2">${c[0]}</div><h3 class="font-bold mb-1">${c[1]}</h3><p class="text-sm text-slate-400">${c[2]}</p></div>`).join('');
+
+/* ===== Chat multimodal ===== */
+const WEL='Bienvenido a **DEVIA AI** (*Tu imaginación, nuestra inteligencia*). Puedes subir capturas para analizarlas, generar webs, apps y videojuegos listos para abrir en el Estudio, o diseñar modelos 3D.\n\n¿Qué vamos a construir hoy?';
+const SYS='Eres DEVIA AI ("TU IMAGINACIÓN, NUESTRA INTELIGENCIA"), plataforma multimodal experta en desarrollo web, videojuegos 2D/3D, modelado 3D, UI/UX, software y bases de datos. Responde siempre en español claro, técnico y profesional. Si hay imágenes, analízalas con visión real (OCR, bugs, diseño). Si piden una web, app o videojuego, entrega código completo y funcional en un bloque ```html con CSS y JS integrados. Nunca entregues código incompleto.';
+let convs=L('convs',null)||[{id:'w',title:'Nueva sesión',msgs:[{role:'assistant',content:WEL}]}],cid=convs[0].id,imgs=[],txt=[],busy=false,codes=[];
+const cur=()=>convs.find(c=>c.id==cid)||convs[0];
+function saveC(){W('convs',convs.map(c=>({...c,msgs:c.msgs.map(m=>({...m,images:(m.images||[]).map(i=>({name:i.name}))}))})))}
+function md(s){
+  const tx=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code class="bg-slate-800 px-1 rounded">$1</code>');
+  let o='',last=0,m;const re=/```([\w-]*)\n([\s\S]*?)```/g;
+  while(m=re.exec(s)){
+    o+=`<div class="whitespace-pre-wrap">${tx(s.slice(last,m.index))}</div>`;
+    const i=codes.push(m[2].trim())-1,l=m[1]||'code';
+    o+=`<div class="my-2 rounded-xl border border-slate-700 bg-[#070a14] overflow-hidden"><div class="flex justify-between items-center px-3 py-1.5 bg-slate-900 text-xs"><span class="text-sky-400">${esc(l)}</span><span class="flex gap-2">${/^(html|css|js|javascript)$/i.test(l)?`<button class="b" data-studio="${i}" data-l="${esc(l)}">▶ Abrir en Estudio</button>`:''}<button class="b" data-copy="${i}">Copiar</button></span></div><pre class="p-3 overflow-x-auto text-xs text-sky-100"><code>${esc(codes[i])}</code></pre></div>`;
+    last=re.lastIndex}
+  return o+`<div class="whitespace-pre-wrap">${tx(s.slice(last))}</div>`}
+function renderChat(){
+  codes=[];const c=cur();
+  $('#cl').innerHTML=convs.map(x=>`<button data-conv="${x.id}" class="w-full text-left px-3 py-2 rounded-xl text-xs truncate ${x.id==c.id?'bg-slate-800 text-white':'text-slate-400'}">${esc(x.title)}</button>`).join('');
+  $('#msgs').innerHTML=c.msgs.map(m=>`<div class="flex max-w-4xl mx-auto ${m.role=='user'?'justify-end':''}"><div class="rounded-2xl px-4 py-3 max-w-[88%] ${m.role=='user'?'bg-blue-600/25 border border-sky-500/40':'bg-slate-900/80 border border-slate-800'}">${(m.images||[]).filter(i=>i.previewUrl).map(i=>`<img src="${i.previewUrl}" class="max-h-44 rounded-xl mb-2">`).join('')}${(m.files||[]).map(f=>`<span class="b mr-1">${esc(f.name)}</span>`).join('')}<div class="text-sm leading-relaxed">${md(m.content)}</div></div></div>`).join('')+(busy?'<div class="max-w-4xl mx-auto text-sky-400 text-sm">DEVIA AI está generando tu respuesta…</div>':'');
+  $('#msgs').scrollTop=1e9;renderAtt()}
+function renderAtt(){
+  const h=imgs.map((i,n)=>`<span class="relative"><img src="${i.previewUrl}" class="w-14 h-14 object-cover rounded-lg border border-sky-500/50"><button data-ri="${n}" class="absolute -top-1 -right-1 bg-rose-600 rounded-full w-4 h-4 text-[10px]">✕</button></span>`).join('')+txt.map((f,n)=>`<span class="b">${esc(f.name)} <button data-rt="${n}">✕</button></span>`).join('');
+  $('#att').innerHTML=h;$('#hatt').innerHTML=h}
+function proc(files){[...files].forEach(f=>{const r=new FileReader();
+  if(f.type.startsWith('image/')){r.onload=e=>{imgs.push({name:f.name,mimeType:f.type,base64:e.target.result.split(',')[1],previewUrl:e.target.result});renderAtt()};r.readAsDataURL(f)}
+  else{r.onload=e=>{txt.push({name:f.name,content:String(e.target.result).slice(0,25000)});renderAtt()};r.readAsText(f)}})}
+async function send(text,hist){
+  text=(text??$('#cin').value).trim();
+  if(busy||(!text&&!imgs.length&&!txt.length))return;
+  const c=cur(),um={role:'user',content:text||'Analiza los adjuntos en detalle.',images:imgs,files:txt};
+  imgs=[];txt=[];$('#cin').value='';
+  const base=hist||c.msgs;if(!base.some(m=>m.role=='user'))c.title=um.content.slice(0,30);
+  c.msgs=[...base,um];busy=true;renderChat();
+  try{
+    let contents=c.msgs.map(m=>({role:m.role=='assistant'?'model':'user',parts:[{text:m.content+(m.files||[]).map(f=>`\n--- ARCHIVO ${f.name} ---\n${f.content}`).join('')},...(m.images||[]).filter(i=>i.base64).map(i=>({inlineData:{mimeType:i.mimeType,data:i.base64}}))]}));
+    contents=contents.slice(contents.findIndex(x=>x.role=='user'));
+    const full=await ai(contents,SYS),am={role:'assistant',content:''};c.msgs.push(am);
+    const st=Math.max(12,Math.ceil(full.length/45));
+    for(let i=st;i<full.length;i+=st){am.content=full.slice(0,i);renderChat();await sleep(20)}
+    am.content=full;
+  }catch(e){c.msgs.push({role:'assistant',content:'⚠️ Error al procesar tu solicitud: **'+e.message+'**'});toast(e.message,1)}
+  busy=false;renderChat();saveC()}
+$('#snd').onclick=()=>send();
+$('#cin').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+$('#regen').onclick=()=>{const m=cur().msgs,i=m.map(x=>x.role).lastIndexOf('user');if(i<0||busy)return;imgs=m[i].images||[];txt=m[i].files||[];send(m[i].content,m.slice(0,i))};
+$('#newc').onclick=()=>{const c={id:uid(),title:'Nueva conversación',msgs:[{role:'assistant',content:'Sesión lista. Escribe tu idea o adjunta imágenes de referencia.'}]};convs.unshift(c);cid=c.id;renderChat()};
+$('#hf').onsubmit=e=>{e.preventDefault();const v=$('#hp').value;show('chat');if(v.trim()||imgs.length){$('#hp').value='';send(v)}};
+$('#fi').onchange=e=>{proc(e.target.files);e.target.value=''};
+addEventListener('paste',e=>{if(!['chat','home'].some(t=>!$('#v-'+t).classList.contains('hide')))return;const f=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith('image')).map(i=>i.getAsFile()).filter(Boolean);if(f.length){proc(f);toast('Captura pegada')}});
+const vc=$('#v-chat');vc.ondragover=e=>e.preventDefault();vc.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length){proc(e.dataTransfer.files);toast('Archivos añadidos')}};
+
+/* ===== Estudio web y videojuegos ===== */
+const TPL={
+landing:{name:'Landing futurista',files:{
+'index.html':'<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Nexus</title><link rel="stylesheet" href="styles.css"></head><body><h1>Arquitectura digital del futuro</h1><p>Generado con DEVIA AI</p><button id="b">Activar sistema</button><script src="app.js"><\/script></body></html>',
+'styles.css':'body{background:radial-gradient(circle at top right,#1e1b4b,#05070f 65%);color:#f8fafc;font-family:system-ui;text-align:center;padding:5rem 1rem}h1{font-size:3rem;background:linear-gradient(90deg,#fff,#93c5fd,#c4b5fd);-webkit-background-clip:text;color:transparent}p{color:#94a3b8}button{background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border:0;padding:.8rem 1.5rem;border-radius:10px;font-weight:600;cursor:pointer}',
+'app.js':"document.getElementById('b').onclick=e=>{e.target.textContent='¡Sistema activo!';console.log('activado')}"}},
+game:{name:'Cyber Defender 2D',files:{
+'index.html':'<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><style>body{margin:0;background:#04060d}#h{color:#38bdf8;font:14px monospace;padding:8px 14px}</style></head><body><div id="h"></div><canvas id="c"></canvas><script src="game.js"><\/script></body></html>',
+'game.js':"const c=document.getElementById('c'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight-40;let p={x:c.width/2},B=[],E=[],s=0,l=3,K={};\nonkeydown=e=>{K[e.code]=1;if(e.code=='Space')B.push({x:p.x,y:c.height-50})};onkeyup=e=>K[e.code]=0;\nc.onpointerdown=e=>{p.x=e.offsetX;B.push({x:p.x,y:c.height-50})};\nsetInterval(()=>E.push({x:30+Math.random()*(c.width-60),y:-20,v:2+Math.random()*2}),800);\n(function f(){x.fillStyle='#04060d';x.fillRect(0,0,c.width,c.height);\nif(K.ArrowLeft)p.x-=6;if(K.ArrowRight)p.x+=6;\nx.fillStyle='#38bdf8';x.fillRect(p.x-18,c.height-40,36,20);\nB.forEach((b,i)=>{b.y-=9;x.fillStyle='#a855f7';x.fillRect(b.x-2,b.y,4,12);if(b.y<0)B.splice(i,1)});\nE.forEach((e,i)=>{e.y+=e.v;x.strokeStyle='#f43f5e';x.beginPath();x.arc(e.x,e.y,16,0,7);x.stroke();\nif(e.y>c.height){E.splice(i,1);l--}\nB.forEach((b,j)=>{if(Math.hypot(e.x-b.x,e.y-b.y)<18){E.splice(i,1);B.splice(j,1);s+=100}})});\nif(l<=0){l=3;s=0;E.length=0}\ndocument.getElementById('h').textContent='PUNTOS '+s+'   VIDAS '+l+'   ← → mover · ESPACIO disparar';\nrequestAnimationFrame(f)})()"}}};
+let proj={name:'Proyecto DEVIA Web',files:{...TPL.landing.files}},af='index.html',sb=0,logs=[{t:'info',x:'Sandbox DEVIA listo.'}],tmr;
+function build(){
+  const F=proj.files;let h=F['index.html']||'<h1>Falta index.html</h1>';
+  h=h.replace(/<link[^>]+href=["'](?!http)[^"']+\.css["'][^>]*>/gi,'').replace(/<script[^>]+src=["'](?!http)[^"']+\.js["'][^>]*><\/script>/gi,'');
+  const css=Object.entries(F).filter(([n])=>n.endsWith('.css')).map(([,c])=>`<style>${c}</style>`).join(''),
+  js=Object.entries(F).filter(([n])=>n.endsWith('.js')).map(([,c])=>`<script>${c}<\/script>`).join(''),
+  br=`<script>['log','error','warn'].forEach(k=>{const o=console[k];console[k]=(...a)=>{o.apply(console,a);parent.postMessage({s:'dv',t:k,x:a.map(v=>typeof v=='object'?JSON.stringify(v):String(v)).join(' ')},'*')}});onerror=(m,u,l)=>parent.postMessage({s:'dv',t:'error',x:m+' (línea '+l+')'},'*')<\/script>`;
+  h=h.includes('</head>')?h.replace('</head>',()=>br+css+'</head>'):br+css+h;
+  return h.includes('</body>')?h.replace('</body>',()=>js+'</body>'):h+js}
+function run(){$('#pv').srcdoc=build()}
+function log(t,x){logs=[...logs.slice(-49),{t,x}];rLog()}
+function rLog(){$('#co').innerHTML=logs.map(l=>`<div class="${l.t=='error'?'text-rose-400':l.t=='warn'?'text-amber-400':'text-slate-300'}">&gt; ${esc(l.x)}</div>`).join('');$('#co').scrollTop=1e9}
+addEventListener('message',e=>{if(e.data?.s=='dv')log(e.data.t,e.data.x)});
+function rStudio(){
+  $('#pn').value=proj.name;
+  $('#fl').innerHTML=Object.keys(proj.files).map(f=>`<div data-f="${esc(f)}" class="flex justify-between px-2 py-1.5 rounded-lg text-xs cursor-pointer ${f==af?'bg-sky-600/20 text-sky-300':'text-slate-400'}"><span class="truncate">${esc(f)}</span><button data-fx="${esc(f)}">✕</button></div>`).join('');
+  $('#ed').value=proj.files[af]??'';$('#af').textContent=af;rLog()}
+$('#ed').oninput=e=>{proj.files[af]=e.target.value;clearTimeout(tmr);tmr=setTimeout(run,900)};
+$('#pn').oninput=e=>proj.name=e.target.value;
+$('#run').onclick=run;$('#cc').onclick=()=>{logs=[];rLog()};
+$('#tpl').onchange=e=>{const t=TPL[e.target.value];if(t){proj={name:t.name,files:{...t.files}};af=Object.keys(t.files)[0];rStudio();run()}e.target.value=''};
+$('#nf').onclick=()=>{const n=prompt('Nombre del archivo (ej: utils.js)');if(n?.trim()){proj.files[n.trim()]='';af=n.trim();rStudio()}};
+function openStudio(code,lang){
+  lang=lang.toLowerCase();
+  if(lang=='html'||/<html|<!DOCTYPE/i.test(code)){proj.files={'index.html':code};af='index.html'}
+  else if(lang=='css'){proj.files['styles.css']=code;af='styles.css'}
+  else{proj.files['app.js']=code;af='app.js'}
+  show('studio');run();toast('Código cargado en el Estudio')}
+$('#sai').onclick=async()=>{
+  const p=$('#sp').value.trim();if(!p||sb)return;sb=1;$('#sai').textContent='Generando…';log('info','DEVIA AI está trabajando en el proyecto…');
+  try{
+    const dump=Object.entries(proj.files).map(([n,c])=>`=== ARCHIVO: ${n} ===\n${c}`).join('\n\n');
+    const r=await ai([{role:'user',parts:[{text:`Instrucción del usuario: "${p}"\n\nArchivos actuales:\n${dump}\n\nDevuelve JSON con "files": arreglo de {filename, content} con el código COMPLETO. Incluye siempre index.html (y styles.css y app.js o game.js si aplica). Debe funcionar en el navegador sin dependencias rotas.`}]}],
+      'Eres el motor de ingeniería web y videojuegos de DEVIA AI. Generas apps y juegos completos, jugables y visualmente impactantes.',
+      {type:'OBJECT',properties:{files:{type:'ARRAY',items:{type:'OBJECT',properties:{filename:{type:'STRING'},content:{type:'STRING'}},required:['filename','content']}}},required:['files']});
+    const d=JSON.parse(r);if(!d.files?.length)throw new Error('Respuesta vacía');
+    proj.files=Object.fromEntries(d.files.map(f=>[f.filename,f.content]));af=d.files[0].filename;rStudio();run();$('#sp').value='';log('info','Proyecto actualizado ('+d.files.length+' archivos).');toast('Proyecto actualizado por DEVIA AI')
+  }catch(e){log('error','IA: '+e.message);toast(e.message,1)}
+  sb=0;$('#sai').textContent='Aplicar con IA'};
+$('#sp').onkeydown=e=>{if(e.key=='Enter')$('#sai').click()};
+$('#zip').onclick=async()=>{
+  if(!window.JSZip)return toast('El módulo ZIP aún está cargando.',1);
+  const z=new JSZip();Object.entries(proj.files).forEach(([n,c])=>z.file(n,c));
+  z.file('README.md',`# ${proj.name}\nGenerado con DEVIA AI. Abre index.html en tu navegador.`);
+  dl(await z.generateAsync({type:'blob'}),(proj.name.toLowerCase().replace(/\s+/g,'-')||'proyecto')+'.zip');toast('ZIP descargado')};
+
+/* ===== Generador 3D ===== */
+const CAR=`const car=new THREE.Group(),M=(c,m,r)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r}),body=M(0xef4444,.65,.22),dark=M(0x1e293b,0,.7),rim=M(0x38bdf8,.85,.2);
+const add=(g,m,x,y,z,rx)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;car.add(o);return o};
+add(new THREE.BoxGeometry(2.1,.55,4.4),body,0,.55,0);add(new THREE.BoxGeometry(1.95,.25,1.5),body,0,.78,1.35,.14);
+add(new THREE.BoxGeometry(1.65,.52,1.9),M(0x0f172a,.9,.1),0,1.02,-.15);add(new THREE.BoxGeometry(2.05,.08,.38),body,0,1.18,-1.95);
+[-.75,.75].forEach(x=>add(new THREE.BoxGeometry(.08,.35,.2),dark,x,.98,-1.95));
+[-.7,.7].forEach(x=>add(new THREE.BoxGeometry(.42,.1,.1),new THREE.MeshBasicMaterial({color:0x38bdf8}),x,.62,2.21));
+add(new THREE.BoxGeometry(1.85,.1,.08),new THREE.MeshBasicMaterial({color:0xff2a55}),0,.68,-2.21);
+[[-1.08,1.35],[1.08,1.35],[-1.08,-1.35],[1.08,-1.35]].forEach(([x,z])=>{[[.42,.32,dark],[.24,.34,rim]].forEach(([r,h,m])=>{const w=add(new THREE.CylinderGeometry(r,r,h,24),m,x,.42,z);w.rotation.z=Math.PI/2})});
+return car;`;
+let T=null,code3=CAR,ref3=null;
+function init3(){
+  if(T||!window.THREE)return;
+  const el=$('#gl'),w=el.clientWidth,h=el.clientHeight,sc=new THREE.Scene();sc.background=new THREE.Color(0x060913);
+  const cam=new THREE.PerspectiveCamera(50,w/h,.1,1000);cam.position.set(4.5,3.2,5.5);
+  const r=new THREE.WebGLRenderer({antialias:true});r.setSize(w,h);r.setPixelRatio(Math.min(devicePixelRatio,2));el.appendChild(r.domElement);
+  const ctl=new THREE.OrbitControls(cam,r.domElement);ctl.enableDamping=true;
+  const grid=new THREE.GridHelper(16,16,0x3b82f6,0x1e293b),k=new THREE.DirectionalLight(0x38bdf8,1.4),rm=new THREE.DirectionalLight(0xa855f7,1.1),g=new THREE.Group();
+  k.position.set(6,10,7);rm.position.set(-6,5,-6);sc.add(grid,new THREE.AmbientLight(0xffffff,.65),k,rm,g);
+  T={g,grid,k,rm,wire:false,rot:true};
+  (function a(){requestAnimationFrame(a);if(T.rot)g.rotation.y+=.007;ctl.update();r.render(sc,cam)})();
+  addEventListener('resize',()=>{const w=el.clientWidth,h=el.clientHeight;if(!w)return;cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h)});
+  build3(code3)}
+function build3(code){
+  T.g.clear();$('#e3').textContent='';
+  try{const o=new Function('THREE',code)(THREE);if(o){o.traverse(n=>{if(n.isMesh)n.material.wireframe=T.wire});T.g.add(o)}}
+  catch(e){$('#e3').textContent='Error de compilación 3D: '+e.message}}
+const tog=(id,k,fn)=>{$(id).onclick=e=>{if(!T)return;T[k]=!T[k];e.target.classList.toggle('on',T[k]);fn&&fn()}};
+tog('#tw','wire',()=>T.g.traverse(n=>{if(n.isMesh)n.material.wireframe=T.wire}));tog('#tr','rot');
+$('#tg').onclick=e=>{if(!T)return;T.grid.visible=!T.grid.visible;e.target.classList.toggle('on',T.grid.visible)};
+$$('[data-l]').forEach(b=>b.onclick=()=>{if(!T)return;$$('[data-l]').forEach(x=>x.classList.toggle('on',x==b));
+  const P={cyber:[0x38bdf8,0xa855f7],studio:[0xffffff,0xcbd5e1],sunset:[0xf97316,0xec4899]}[b.dataset.l];T.k.color.setHex(P[0]);T.rm.color.setHex(P[1])});
+$('#r3').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=v=>{ref3={mimeType:f.type,base64:v.target.result.split(',')[1]};$('#r3n').textContent=f.name};r.readAsDataURL(f)};
+$('#g3').onclick=async()=>{
+  const p=$('#p3').value.trim();if((!p&&!ref3)||!T)return;const b=$('#g3');b.textContent='Sintetizando malla 3D…';
+  try{
+    const parts=[{text:`Genera código JavaScript ejecutable para Three.js r128 que construya un modelo 3D detallado para: "${p}".${ref3?' Analiza también la imagen adjunta y reproduce su forma, proporciones y colores.':''}\nREGLAS: 1) Se ejecuta dentro de una función con argumento THREE. 2) Crea const group=new THREE.Group() y añade varias primitivas (Box, Cylinder, Sphere, Torus, Cone…) con MeshStandardMaterial y colores realistas. 3) El modelo apoya sobre y=0 y mide de 2 a 4 unidades. 4) Termina exactamente con return group; 5) Devuelve SOLO código JavaScript puro, sin markdown ni explicaciones.`},...(ref3?[{inlineData:ref3}]:[])];
+    const t=await ai([{role:'user',parts}],'Eres un artista técnico 3D experto en Three.js. Generas geometrías compuestas, limpias y sin errores de sintaxis.');
+    code3=t.replace(/^```[a-zA-Z]*\n?/,'').replace(/```\s*$/,'').trim();build3(code3);toast('Modelo 3D generado')
+  }catch(e){$('#e3').textContent=e.message;toast(e.message,1)}
+  b.textContent='Generar modelo 3D'};
+$('#xo').onclick=()=>{if(T&&THREE.OBJExporter)dl(new Blob([new THREE.OBJExporter().parse(T.g)],{type:'text/plain'}),'modelo-devia-ai.obj');else toast('Exportador aún cargando',1)};
+$('#xg').onclick=()=>{if(T&&THREE.GLTFExporter)new THREE.GLTFExporter().parse(T.g,j=>dl(new Blob([JSON.stringify(j)],{type:'application/json'}),'modelo-devia-ai.gltf'));else toast('Exportador aún cargando',1)};
+
+/* ===== Cuenta y proyectos (guardado local en el navegador) ===== */
+let users=L('users',{}),me=L('me',null),am='login';
+async function hsh(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{return btoa(s)}}
+const pk=()=>'proj_'+(me||'guest');
+function rAcc(){
+  const ps=L(pk(),[]);
+  $('#prof').innerHTML=me&&users[me]?`<div class="font-bold text-lg">${esc(users[me].name||me)}</div><div class="text-xs text-slate-400 mb-4">${esc(me)}</div><button id="out" class="b">Cerrar sesión</button>`
+  :`<form id="auth" class="space-y-2"><div class="flex gap-1">${[['login','Entrar'],['reg','Registro'],['reset','Recuperar']].map(([k,l])=>`<button type="button" data-am="${k}" class="b flex-1 ${am==k?'on':''}">${l}</button>`).join('')}</div>${am=='reg'?'<input name="n" class="i" placeholder="Nombre completo" required>':''}<input name="e" type="email" class="i" placeholder="Correo electrónico" required><input name="p" type="password" class="i" placeholder="${am=='reset'?'Nueva contraseña':'Contraseña'}" required minlength="6"><button class="b g w-full py-2.5">${am=='login'?'Iniciar sesión':am=='reg'?'Crear cuenta':'Cambiar contraseña'}</button><p class="text-[11px] text-slate-500">Las cuentas y proyectos se guardan solo en este navegador.</p></form>`;
+  $('#pl').innerHTML=ps.length?ps.map(p=>`<div class="c"><div class="font-bold truncate">${esc(p.name)}</div><div class="text-xs text-slate-400 mb-3">${new Date(p.t).toLocaleDateString()}</div><div class="flex gap-2"><button data-po="${p.id}" class="b flex-1">Abrir en Estudio</button><button data-pd="${p.id}" class="b">🗑</button></div></div>`).join(''):'<p class="text-sm text-slate-400">Aún no hay proyectos guardados. Crea uno en el Estudio y pulsa Guardar.</p>'}
+$('#sv').onclick=()=>{const ps=L(pk(),[]);ps.unshift({id:uid(),name:proj.name,files:proj.files,code3,t:Date.now()});W(pk(),ps);toast('Proyecto "'+proj.name+'" guardado')};
+document.addEventListener('submit',async e=>{
+  if(e.target.id!='auth')return;e.preventDefault();
+  const f=new FormData(e.target),em=f.get('e').trim().toLowerCase(),h=await hsh(f.get('p'));
+  if(am=='reg'){if(users[em])return toast('Ese correo ya tiene cuenta',1);users[em]={name:f.get('n'),h}}
+  else{if(!users[em])return toast('Cuenta no encontrada',1);
+    if(am=='reset'){users[em].h=h;W('users',users);am='login';rAcc();return toast('Contraseña actualizada')}
+    if(users[em].h!=h)return toast('Contraseña incorrecta',1)}
+  W('users',users);me=em;W('me',me);rAcc();toast('Sesión iniciada')});
+document.addEventListener('click',e=>{
+  const q=s=>e.target.closest(s);let t;
+  if(t=q('[data-tab]'))return show(t.dataset.tab);
+  if(t=q('[data-copy]')){navigator.clipboard.writeText(codes[t.dataset.copy]);return toast('Copiado')}
+  if(t=q('[data-studio]'))return openStudio(codes[t.dataset.studio],t.dataset.l);
+  if(t=q('[data-conv]')){cid=t.dataset.conv;return renderChat()}
+  if(t=q('[data-ri]')){imgs.splice(t.dataset.ri,1);return renderAtt()}
+  if(t=q('[data-rt]')){txt.splice(t.dataset.rt,1);return renderAtt()}
+  if(t=q('[data-fx]')){const n=t.dataset.fx;if(Object.keys(proj.files).length>1){delete proj.files[n];af=Object.keys(proj.files)[0];rStudio();run()}return}
+  if(t=q('[data-f]')){af=t.dataset.f;return rStudio()}
+  if(t=q('[data-am]')){am=t.dataset.am;return rAcc()}
+  if(t=q('[data-po]')){const p=L(pk(),[]).find(x=>x.id==t.dataset.po);if(p){proj={name:p.name,files:p.files};af=Object.keys(p.files)[0];if(p.code3)code3=p.code3;show('studio');run()}return}
+  if(t=q('[data-pd]')){W(pk(),L(pk(),[]).filter(x=>x.id!=t.dataset.pd));return rAcc()}
+  if(q('#out')){me=null;W('me',null);rAcc()}});
+show('home');
+</script>
+</body>
+</html>
