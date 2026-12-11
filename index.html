@@ -156,9 +156,7 @@ function dl(blob,name){const a=document.createElement('a');a.href=URL.createObje
 /* ===== CLAVE POR DEFECTO: para cambiarla, edita solo la línea de abajo ===== */
 const CLAVE_POR_DEFECTO='AQ.Ab8RN6Lpkc4Q42CESTy0oCNGSFTlzB4plVvhgKOEFCTs-r2eTg';
 /* ===== API (Gemini directo con tu key, o proxy /api/gemini) ===== */
-async function ai(contents,system,schema){
-  const key=L('key','')||CLAVE_POR_DEFECTO,model=L('model','gemini-3-flash-preview');
-  const body={contents,...(system&&{systemInstruction:{parts:[{text:system}]}}),...(schema&&{generationConfig:{responseMimeType:'application/json',responseSchema:schema}})};
+async function call(key,model,body){
   const url=key?`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`:'/api/gemini';
   const h={'Content-Type':'application/json',...(key&&{'x-goog-api-key':key})};
   for(let n=0;;n++){
@@ -172,6 +170,17 @@ async function ai(contents,system,schema){
       if(!t)throw new Error('La IA no devolvió contenido.');return t;
     }catch(e){if(e instanceof TypeError&&n<3){await sleep(2**n*1000);continue}throw e}
   }
+}
+async function ai(contents,system,schema){
+  const model=L('model','gemini-3-flash-preview');
+  const body={contents,...(system&&{systemInstruction:{parts:[{text:system}]}}),...(schema&&{generationConfig:{responseMimeType:'application/json',responseSchema:schema}})};
+  const ks=[...new Set([CLAVE_POR_DEFECTO,L('key','')].filter(Boolean))];if(!ks.length)ks.push('');
+  let last;
+  for(const k of ks){
+    try{return await call(k,model,body)}
+    catch(e){last=e;if(!/API key not valid|API_KEY_INVALID|expired|suspended/i.test(e.message))throw e}
+  }
+  throw new Error(last.message+' [claves probadas: '+ks.map(k=>k?k.slice(0,6)+'…'+k.slice(-4):'proxy').join(' y ')+']');
 }
 $('#cfg').onclick=()=>{$('#k').value=L('key','');$('#m').value=L('model','gemini-3-flash-preview');$('#md').classList.remove('hide')};
 $('#kc').onclick=()=>$('#md').classList.add('hide');
