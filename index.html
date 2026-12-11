@@ -19,6 +19,8 @@ body{background:#04060d;color:#f1f5f9;font-family:system-ui,sans-serif}
 .i{background:#020617;border:1px solid #334155;border-radius:.75rem;padding:.6rem .8rem;width:100%;font-size:.85rem;outline:0}
 .i:focus{border-color:#38bdf8}
 .c{background:#0f172a99;border:1px solid #1e293b;border-radius:1rem;padding:1.25rem}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.35;animation:fl 12s ease-in-out infinite alternate;pointer-events:none}
+@keyframes fl{to{transform:translate(50px,-40px) scale(1.2)}}
 .hide{display:none!important}
 </style>
 </head>
@@ -127,9 +129,12 @@ body{background:#04060d;color:#f1f5f9;font-family:system-ui,sans-serif}
 </section>
 
 <!-- CUENTA -->
-<section id="v-account" class="hide max-w-6xl mx-auto p-4 grid lg:grid-cols-12 gap-6">
-  <div class="lg:col-span-5"><div id="prof" class="c"></div></div>
-  <div class="lg:col-span-7"><h2 class="font-bold text-lg mb-3">Mis proyectos guardados</h2><div id="pl" class="grid sm:grid-cols-2 gap-3"></div></div>
+<section id="v-account" class="hide">
+  <div id="authv"></div>
+  <div id="accv" class="hide max-w-6xl mx-auto p-4 grid lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-5"><div id="prof" class="c"></div></div>
+    <div class="lg:col-span-7"><h2 class="font-bold text-lg mb-3">Mis proyectos guardados</h2><div id="pl" class="grid sm:grid-cols-2 gap-3"></div></div>
+  </div>
 </section>
 
 <!-- AJUSTES API -->
@@ -198,12 +203,12 @@ $('#caps').innerHTML=CAPS.map(c=>`<div class="c"><div class="text-2xl mb-2">${c[
 
 /* ===== Chat multimodal ===== */
 const WEL='Bienvenido a **DEVIA AI** (*Tu imaginación, nuestra inteligencia*). Puedes subir capturas para analizarlas, generar webs, apps y videojuegos listos para abrir en el Estudio, o diseñar modelos 3D.\n\n¿Qué vamos a construir hoy?';
-const SYS='Eres DEVIA AI ("TU IMAGINACIÓN, NUESTRA INTELIGENCIA"), plataforma multimodal experta en desarrollo web, videojuegos 2D/3D, modelado 3D, UI/UX, software y bases de datos. Responde siempre en español claro, técnico y profesional. Si hay imágenes, analízalas con visión real (OCR, bugs, diseño). Si piden una web, app o videojuego, entrega código completo y funcional en un bloque ```html con CSS y JS integrados. Nunca entregues código incompleto.';
+const SYS='Eres DEVIA AI, un asistente de inteligencia artificial que habla en español. Responde SOLO a lo que el usuario pregunta, de forma directa y clara: explica el concepto o da la respuesta en pocos párrafos cortos, en texto normal. Para saludos o charla breve responde breve y natural. NUNCA generes páginas web, HTML, estructuras de página ni plantillas a menos que el usuario pida explícitamente código, una web, una app o un videojuego. Si no piden código, no incluyas bloques de código. Evita encabezados con #, tablas y listas largas. Si hay imágenes adjuntas, analízalas y responde sobre ellas. Solo cuando el usuario pida una web, app o videojuego, entrega el código completo y funcional en un bloque ```html.';
 let convs=L('convs',null)||[{id:'w',title:'Nueva sesión',msgs:[{role:'assistant',content:WEL}]}],cid=convs[0].id,imgs=[],txt=[],busy=false,codes=[];
 const cur=()=>convs.find(c=>c.id==cid)||convs[0];
 function saveC(){W('convs',convs.map(c=>({...c,msgs:c.msgs.map(m=>({...m,images:(m.images||[]).map(i=>({name:i.name}))}))})))}
 function md(s){
-  const tx=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code class="bg-slate-800 px-1 rounded">$1</code>');
+  const tx=t=>esc(t).replace(/^#{1,6}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'• ').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code class="bg-slate-800 px-1 rounded">$1</code>');
   let o='',last=0,m;const re=/```([\w-]*)\n([\s\S]*?)```/g;
   while(m=re.exec(s)){
     o+=`<div class="whitespace-pre-wrap">${tx(s.slice(last,m.index))}</div>`;
@@ -350,10 +355,37 @@ $('#xg').onclick=()=>{if(T&&THREE.GLTFExporter)new THREE.GLTFExporter().parse(T.
 let users=L('users',{}),me=L('me',null),am='login';
 async function hsh(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{return btoa(s)}}
 const pk=()=>'proj_'+(me||'guest');
+let gv=false;
+const MODE={login:['Bienvenido de nuevo','Accede a tu espacio de trabajo','Iniciar sesión'],reg:['Crea tu cuenta','Empieza a construir con IA en segundos','Crear cuenta gratis'],reset:['Recupera tu acceso','Escribe tu correo y elige una nueva contraseña','Cambiar contraseña']};
+function field(ic,name,type,ph){
+  const pw=type=='password';
+  return `<label class="relative block"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm">${ic}</span><input name="${name}" type="${type}" placeholder="${ph}" required ${pw?'minlength="6"':''} autocomplete="${pw?(am=='login'?'current-password':'new-password'):name=='e'?'email':'name'}" class="i !pl-10 !py-3 ${pw?'!pr-11':''}">${pw?'<button type="button" id="eye" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-sky-300 text-sm">👁</button>':''}</label>`}
 function rAcc(){
-  const ps=L(pk(),[]);
-  $('#prof').innerHTML=me&&users[me]?`<div class="font-bold text-lg">${esc(users[me].name||me)}</div><div class="text-xs text-slate-400 mb-4">${esc(me)}</div><button id="out" class="b">Cerrar sesión</button>`
-  :`<form id="auth" class="space-y-2"><div class="flex gap-1">${[['login','Entrar'],['reg','Registro'],['reset','Recuperar']].map(([k,l])=>`<button type="button" data-am="${k}" class="b flex-1 ${am==k?'on':''}">${l}</button>`).join('')}</div>${am=='reg'?'<input name="n" class="i" placeholder="Nombre completo" required>':''}<input name="e" type="email" class="i" placeholder="Correo electrónico" required><input name="p" type="password" class="i" placeholder="${am=='reset'?'Nueva contraseña':'Contraseña'}" required minlength="6"><button class="b g w-full py-2.5">${am=='login'?'Iniciar sesión':am=='reg'?'Crear cuenta':'Cambiar contraseña'}</button><p class="text-[11px] text-slate-500">Las cuentas y proyectos se guardan solo en este navegador.</p></form>`;
+  const ps=L(pk(),[]),logged=me&&users[me];
+  $('#authv').classList.toggle('hide',!!(logged||gv));$('#accv').classList.toggle('hide',!(logged||gv));
+  if(!(logged||gv)){
+    const [t,sub,btn]=MODE[am];
+    $('#authv').innerHTML=`<div class="relative min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 overflow-hidden">
+<div class="orb w-96 h-96 bg-sky-500 -top-10 -left-10"></div><div class="orb w-96 h-96 bg-violet-600 -bottom-10 -right-10" style="animation-delay:-6s"></div>
+<div class="relative z-10 grid lg:grid-cols-2 max-w-5xl w-full rounded-3xl overflow-hidden border border-slate-700/60 bg-[#070b18]/85 backdrop-blur-xl shadow-[0_0_90px_-25px_#7c3aed]">
+<div class="hidden lg:flex flex-col justify-between p-10 relative" style="background:radial-gradient(circle at 15% 15%,#1d4ed8cc,transparent 55%),radial-gradient(circle at 85% 90%,#7c3aedcc,transparent 55%),#050814">
+<div class="absolute inset-0" style="background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:32px 32px"></div>
+<div class="relative font-black text-2xl t">DEVIA AI</div>
+<div class="relative"><h2 class="text-3xl font-black leading-tight mb-3">Tu imaginación,<br>nuestra inteligencia.</h2><p class="text-slate-300 text-sm mb-6">Una sola plataforma para crear, probar y exportar tus ideas.</p>
+<ul class="space-y-3 text-sm text-slate-200">${['💬 Chat con IA que entiende tus capturas','🎮 Estudio de webs y videojuegos','📦 Modelos 3D listos para exportar'].map(x=>`<li class="flex items-center gap-3"><span class="w-9 h-9 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center">${x.slice(0,2)}</span>${x.slice(3)}</li>`).join('')}</ul></div>
+<p class="relative text-[11px] text-slate-400">Tus proyectos se guardan en este navegador.</p></div>
+<div class="p-7 sm:p-10">
+${am=='reset'?'<button data-am="login" class="text-xs text-sky-400 mb-5">← Volver a iniciar sesión</button>':`<div class="flex p-1 mb-7 rounded-xl bg-slate-900 border border-slate-800">${[['login','Entrar'],['reg','Crear cuenta']].map(([k,l])=>`<button type="button" data-am="${k}" class="flex-1 py-2 rounded-lg text-sm font-semibold transition ${am==k?'g text-white':'text-slate-400 hover:text-white'}">${l}</button>`).join('')}</div>`}
+<h2 class="text-2xl font-black mb-1">${t}</h2><p class="text-sm text-slate-400 mb-6">${sub}</p>
+<form id="auth" class="space-y-4">
+${am=='reg'?field('👤','n','text','Nombre completo'):''}${field('✉','e','email','Correo electrónico')}${field('🔒','p','password',am=='reset'?'Nueva contraseña':'Contraseña')}
+${am=='reg'?'<div><div id="sm" class="flex gap-1"><i class="h-1 flex-1 rounded bg-slate-700"></i><i class="h-1 flex-1 rounded bg-slate-700"></i><i class="h-1 flex-1 rounded bg-slate-700"></i><i class="h-1 flex-1 rounded bg-slate-700"></i></div><p id="st" class="text-[11px] text-slate-500 mt-1 h-4"></p></div>':''}
+${am=='login'?'<div class="text-right -mt-2"><button type="button" data-am="reset" class="text-xs text-sky-400 hover:text-sky-300">¿Olvidaste tu contraseña?</button></div>':''}
+<button class="g w-full py-3 rounded-xl font-bold text-sm hover:opacity-90 transition shadow-[0_0_30px_-8px_#7c3aed]">${btn}</button></form>
+<button id="gv" class="mt-5 w-full text-center text-xs text-slate-500 hover:text-slate-300">Continuar sin cuenta</button>
+</div></div></div>`;return}
+  $('#prof').innerHTML=logged?`<div class="w-14 h-14 rounded-2xl g flex items-center justify-center text-xl font-black mb-3">${esc((users[me].name||me)[0].toUpperCase())}</div><div class="font-bold text-lg">${esc(users[me].name||me)}</div><div class="text-xs text-slate-400 mb-4">${esc(me)}</div><button id="out" class="b">Cerrar sesión</button>`
+  :`<div class="font-bold text-lg mb-1">Modo invitado</div><p class="text-xs text-slate-400 mb-4">Tus proyectos se guardan en este navegador. Inicia sesión para tenerlos en tu cuenta.</p><button id="lg" class="b g">Iniciar sesión</button>`;
   $('#pl').innerHTML=ps.length?ps.map(p=>`<div class="c"><div class="font-bold truncate">${esc(p.name)}</div><div class="text-xs text-slate-400 mb-3">${new Date(p.t).toLocaleDateString()}</div><div class="flex gap-2"><button data-po="${p.id}" class="b flex-1">Abrir en Estudio</button><button data-pd="${p.id}" class="b">🗑</button></div></div>`).join(''):'<p class="text-sm text-slate-400">Aún no hay proyectos guardados. Crea uno en el Estudio y pulsa Guardar.</p>'}
 $('#sv').onclick=()=>{const ps=L(pk(),[]);ps.unshift({id:uid(),name:proj.name,files:proj.files,code3,t:Date.now()});W(pk(),ps);toast('Proyecto "'+proj.name+'" guardado')};
 document.addEventListener('submit',async e=>{
@@ -377,7 +409,15 @@ document.addEventListener('click',e=>{
   if(t=q('[data-am]')){am=t.dataset.am;return rAcc()}
   if(t=q('[data-po]')){const p=L(pk(),[]).find(x=>x.id==t.dataset.po);if(p){proj={name:p.name,files:p.files};af=Object.keys(p.files)[0];if(p.code3)code3=p.code3;show('studio');run()}return}
   if(t=q('[data-pd]')){W(pk(),L(pk(),[]).filter(x=>x.id!=t.dataset.pd));return rAcc()}
-  if(q('#out')){me=null;W('me',null);rAcc()}});
+  if(q('#eye')){const i=q('#eye').previousElementSibling;i.type=i.type=='password'?'text':'password';return}
+  if(q('#gv')){gv=true;return rAcc()}
+  if(q('#lg')){gv=false;return rAcc()}
+  if(q('#out')){me=null;gv=false;W('me',null);rAcc()}});
+document.addEventListener('input',e=>{
+  if(e.target.name!='p'||am!='reg')return;
+  const v=e.target.value,sc=[v.length>=8,/[A-Z]/.test(v)&&/[a-z]/.test(v),/\d/.test(v),/[^\w\s]/.test(v)].filter(Boolean).length,col=['#ef4444','#f97316','#eab308','#22c55e'];
+  $$('#sm i').forEach((b,n)=>b.style.background=n<sc?col[Math.max(sc-1,0)]:'#334155');
+  $('#st').textContent=v?['Débil','Regular','Buena','Excelente'][Math.max(sc-1,0)]:''});
 show('home');
 </script>
 </body>
